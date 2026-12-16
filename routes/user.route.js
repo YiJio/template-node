@@ -1,12 +1,14 @@
 // packages
-import express from 'express';
+import { z } from 'zod';
 // controllers
 import { getUser } from '../controllers/user.controller.js';
+// lib
+import { createApi } from '../lib/openapi.js';
 // middleware
 import { protectRoute } from '../middleware/protect-route.js';
 
-const router = express.Router();
+const api = createApi('/api/user', 'Users');
 
-router.get('/id/:uid', getUser);
+api.get('/id/:uid', { summary: 'Public profile', auth: true, params: z.object({ uid: z.string() }) }, protectRoute, getUser);
 
-export default router;
+export default api.router;
