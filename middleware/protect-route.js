@@ -1,20 +1,35 @@
-// packages
-import jwt from 'jsonwebtoken';
-// models
-import User from '../models/user.model.js';
+// auth
+import { verifyAccessToken } from '../auth/session.js';
+// db
+import { db } from '../db/index.js';
+// utils
+import { HttpError } from '../utils/error.util.js';
+
+// auth methods add their own ways of identifying a request (e.g. API keys)
+const authenticators = [];
+export const registerAuthenticator = (fn) => authenticators.push(fn);
 
 export const protectRoute = async (req, res, next) => {
-	try {
-		const token = req.cookies.jwt;
-		if(!token) { return res.status(401).json({ error: 'Unauthorized: No token provided.' }); }
-		const decoded = jwt.verify(token, process.env.JWT_SECRET);
-		if(!decoded) { return res.status(401).json({ error: 'Unauthorized: Invalid token.' }); }
-		const user = await User.findById(decoded.userId).select('-password');
-		if(!user) { return res.status(404).json({ error: 'User not found.' }); }
-		req.user = user;
-		next();
-	} catch(error) {
-		console.log('Error in protectRoute middleware:', error.message);
-		return res.status(500).json({ error: 'Internal server error.' });
+	const bearer = req.get('authorization')?.match(/^Bearer (.+)$/)?.[1];
+	const token = bearer || req.cookies?.access_token;
+
+	let userId = token ? await verifyAccessToken(token) : null;
+	req.authType = userId ? 'session' : null;
+
+	for (const authenticate of authenticators) {
+		if (userId) break;
+		userId = await authenticate(req);
+		if (userId) req.authType = 'other';
 	}
+
+	const user = userId ? await db.users.findById(userId) : null;
+	if (!user) throw new HttpError(401, 'Unauthorized.');
+	req.user = user;
+	next();
+};
+
+// for account security settings: a signed-in person, not an API key
+export const requireSession = (req, res, next) => {
+	if (req.authType !== 'session') throw new HttpError(403, 'Sign in to do this.');
+	next();
 };

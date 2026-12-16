@@ -1,16 +1,11 @@
-// packages
-// models
-import User from '../models/user.model.js';
+// db
+import { db } from '../db/index.js';
+// utils
+import { HttpError } from '../utils/error.util.js';
 
-// get user logic (by uid instead)
+// public profile only: never return email or auth fields for other people
 export const getUser = async (req, res) => {
-	const { uid } = req.params;
-	try {
-		const user = await User.findById(uid).select('-password');
-		if(!user) { return res.status(404).json({ message: 'User not found.' }); }
-		return res.status(200).json(user);
-	} catch (error) {
-		console.log('Error in getUser controller:', error.message);
-		res.status(500).json({ error: 'Internal server error.' });
-	}
+	const user = await db.users.findById(req.valid.params.uid);
+	if (!user) throw new HttpError(404, 'User not found.');
+	res.json({ user: { id: user.id, username: user.username, displayName: user.displayName } });
 };
