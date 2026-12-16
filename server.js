@@ -5,27 +5,13 @@ import dotenv from 'dotenv';
 import bodyParser from 'body-parser';
 //import cookieParser from 'cookie-parser';
 //import url, { fileURLToPath } from 'url';
-//import { v2 as cloudinary } from 'cloudinary';
-//import ImageKit from 'imagekit';
 // db
-import connectMongoDB from './db.js';
+import connectMongoDB from './lib/mongodb.js';
 // routes
 import authRoutes from './routes/auth.route.js';
 import userRoutes from './routes/user.route.js';
 
 dotenv.config();
-
-// lib configs
-/*cloudinary.config({
-	cloud_name:process.env.CLOUDINARY_CLOUD_NAME,
-	api_key:process.env.CLOUDINARY_API_KEY,
-	api_secret:process.env.CLOUDINARY_API_SECRET,
-});*/
-/*const imagekit = new ImageKit({
-	urlEndpoint: process.env.IMAGEKIT_ENDPOINT,
-	publicKey: process.env.IMAGEKIT_PUBLIC_KEY,
-	privateKey: process.env.IMAGEKIT_PRIVATE_KEY
-});*/
 
 const app = express();
 const port = process.env.PORT || 5000;
