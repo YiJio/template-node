@@ -61,6 +61,7 @@ Each file in `auth/methods/` is one method and is loaded automatically. **Delete
 | `password.auth.js` | Email + password (argon2id) | - | `argon2` |
 | `magic-link.auth.js` | Emailed sign-in link | an email provider in `lib/mailer.js` | - |
 | `google.auth.js` | Google sign-in | `GOOGLE_CLIENT_ID` | - |
+| `wechat.auth.js` | WeChat login (Mini Program and mobile app) | `WECHAT_MINI_APPID` + `_SECRET`, or `WECHAT_APP_ID` + `_SECRET` | - (also `lib/wechat.js`) |
 | `passkey.auth.js` | Passkeys (WebAuthn) | correct `CLIENT_URL` | `@simplewebauthn/server` |
 | `totp.auth.js` | Two-factor codes | - | `otpauth` |
 | `api-key.auth.js` | `x-api-key` for scripts | - | - |
@@ -68,6 +69,25 @@ Each file in `auth/methods/` is one method and is loaded automatically. **Delete
 Sessions use a 15 minute access token and a 30 day refresh token that changes on every use. Replaying an old refresh token signs the user out everywhere. Browsers get `httpOnly` cookies; mobile apps and mini programs send `x-token-transport: body` and use `Authorization: Bearer`.
 
 Before production: set `JWT_SECRET`, connect an email provider, and set `COOKIE_SAMESITE=none` only if the frontend is on a different site. Rate limits are kept in memory, so use a shared store if you run more than one instance.
+
+## Linking Sign-in Methods
+
+One person can have several ways to sign in, all opening the same account.
+
+| Call (signed in) | Does |
+| ---------------- | ---- |
+| `POST /api/auth/wechat/mini/link` `{ code }` | Bind WeChat from a Mini Program (`/wechat/app/link` from a mobile app) |
+| `POST /api/auth/google/link` `{ idToken }` | Bind Google |
+| `POST /api/auth/password/link` `{ email, password }` | Add a password to a WeChat or Google account |
+| `GET /api/auth/identities` | List linked accounts |
+| `DELETE /api/auth/identities/:provider` | Unlink `wechat` or `google`, unless it is the only way in |
+| `DELETE /api/auth/me` `{ password, code }` | Delete the account and its data |
+
+* A WeChat or Google account that already belongs to someone else is never moved (409). The person signs out and signs in with it instead. Accounts are not merged.
+* Signing in with an unknown WeChat **creates a new account**. To bind it to an existing one, sign in the other way first, then link.
+* An email added with `password/link` is unverified. If someone later proves they own that email (email link or Google), the earlier password and linked accounts are removed.
+* WeChat login shares one account across your Mini Program and mobile app only when both are bound on [open.weixin.qq.com](https://open.weixin.qq.com) (that provides the `unionid`).
+* `password` is required to delete an account that has one; `code` when two-factor is on. Add your own collections to `deleteAccount()` in `auth/users.js`.
 
 ## API Docs
 

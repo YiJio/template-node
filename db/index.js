@@ -15,7 +15,7 @@ delete a driver folder (and uninstall its package) if you don't need it.
 // config
 import { env } from '../config/env.js';
 
-const COLLECTIONS = ['users', 'sessions', 'tokens', 'apiKeys', 'passkeys', 'items'];
+const COLLECTIONS = ['users', 'sessions', 'tokens', 'apiKeys', 'passkeys', 'items', 'identities'];
 
 export const db = {};
 
