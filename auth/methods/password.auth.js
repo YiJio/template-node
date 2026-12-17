@@ -6,8 +6,9 @@ import { z } from 'zod';
 import { db } from '../../db/index.js';
 // auth
 import { completeSignIn, issueSession } from '../session.js';
-import { normalizeEmail } from '../users.js';
+import { normalizeEmail, toPublicUser } from '../users.js';
 // middleware
+import { protectRoute, requireSession } from '../../middleware/protect-route.js';
 import { authLimiter } from '../../middleware/rate-limit.js';
 // utils
 import { HttpError } from '../../utils/error.util.js';
@@ -26,7 +27,21 @@ const dummyHash = await argon2.hash('not-a-real-password');
 export default {
 	name: 'password',
 	isEnabled: () => true,
+	async confirmDelete(user, { password }) {
+		if (user.passwordHash && !(await argon2.verify(user.passwordHash, password || ''))) throw new HttpError(401, 'Wrong password.');
+	},
 	register(api) {
+		// adds email + password to an account made with WeChat or Google
+		api.post('/password/link', { summary: 'Add a password to this account', auth: true, body: signupBody.pick({ email: true, password: true }) }, protectRoute, requireSession, authLimiter, async (req, res) => {
+			const email = normalizeEmail(req.valid.body.email);
+			if (req.user.passwordHash) throw new HttpError(409, 'This account already has a password.');
+			if (req.user.email && req.user.email !== email) throw new HttpError(400, 'Use the email already on this account.');
+			const other = await db.users.findOne({ email });
+			if (other && other.id !== req.user.id) throw new HttpError(409, 'Email already in use by another account.');
+			const user = await db.users.updateById(req.user.id, { email, passwordHash: await argon2.hash(req.valid.body.password) });
+			res.json({ user: toPublicUser(user) });
+		});
+
 		api.post('/signup', { summary: 'Create an account', body: signupBody }, authLimiter, async (req, res) => {
 			const { password, username } = req.valid.body;
 			const email = normalizeEmail(req.valid.body.email);

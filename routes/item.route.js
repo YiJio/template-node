@@ -16,6 +16,8 @@ api.get('/', { summary: 'List my items', auth: true }, protectRoute, getItems);
 api.get('/:id', { summary: 'Get an item', auth: true, params }, protectRoute, getItem);
 api.post('/', { summary: 'Create an item', auth: true, body }, protectRoute, createItem);
 api.patch('/:id', { summary: 'Update an item', auth: true, params, body: body.partial() }, protectRoute, updateItem);
+// same as PATCH, for WeChat Mini Programs, whose wx.request has no PATCH
+api.put('/:id', { summary: 'Update an item', auth: true, params, body: body.partial() }, protectRoute, updateItem);
 api.delete('/:id', { summary: 'Delete an item', auth: true, params }, protectRoute, deleteItem);
 
 export default api.router;

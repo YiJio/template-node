@@ -39,7 +39,7 @@ export default {
 			const options = await generateRegistrationOptions({
 				rpName: env.APP_NAME,
 				rpID,
-				userName: req.user.email,
+				userName: req.user.email || req.user.username || req.user.id,
 				excludeCredentials: existing.map((p) => ({ id: p.credentialId })),
 				authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
 			});

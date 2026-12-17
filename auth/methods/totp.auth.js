@@ -17,7 +17,7 @@ import { HttpError } from '../../utils/error.util.js';
 
 const code = z.string().regex(/^\d{6}$/);
 
-const createTotp = (user, secret) => new OTPAuth.TOTP({ issuer: env.APP_NAME, label: user.email, secret: OTPAuth.Secret.fromBase32(secret) });
+const createTotp = (user, secret) => new OTPAuth.TOTP({ issuer: env.APP_NAME, label: user.email || user.username || user.id, secret: OTPAuth.Secret.fromBase32(secret) });
 
 // returns false for wrong codes and for codes that were already used
 async function acceptCode(user, value) {
@@ -32,6 +32,9 @@ async function acceptCode(user, value) {
 export default {
 	name: 'totp',
 	isEnabled: () => true,
+	async confirmDelete(user, { code: value }) {
+		if (user.totpEnabled && !(await acceptCode(user, value || ''))) throw new HttpError(401, 'Enter a current two-factor code.');
+	},
 	register(api) {
 		api.post('/totp/setup', { summary: 'Start two-factor setup', auth: true }, protectRoute, requireSession, async (req, res) => {
 			if (req.user.totpEnabled) throw new HttpError(409, 'Two-factor is already enabled.');
